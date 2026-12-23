@@ -1,0 +1,32 @@
+name: Kitchen checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      E2E_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run verify
+      - run: npm run replay -- 21
+      - run: npm run report -- --write
+      - run: git diff --exit-code -- results/README.md
+      - run: npm run build
+      - run: ./node_modules/.bin/e2e-web install chromium --with-deps
+      - run: npm run test:browser
