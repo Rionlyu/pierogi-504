@@ -34,18 +34,22 @@ const observe = () => browser.evaluate(() => {
 let view = await observe()
 const conversation = guestMessages(view)
 console.log(`Pierogi 504 · ${model} in Chromium · browser demo, outside the scored study`)
-// The dialog fetched the menu on the first turn.
-for (let turn = 1; turn < maxCalls && !view.finished; turn++) {
-  const result = await complete(model, conversation, [clickTool(view.buttons)], 2412 + turn)
-  const label = choose(result.proposals, view.buttons)
-  console.log(`${turn + 1}. click(${JSON.stringify(label)}) · ${result.usage.ms} ms`)
-  await dialog.getByRole('button', label, { exact: true }).click()
-  view = await observe()
-  conversation.push(
-    { role: 'assistant', content: '', tool_calls: [{ function: { name: 'click', arguments: { label } } }] },
-    { role: 'tool', tool_name: 'click', content: view.text },
-  )
+try {
+  // The dialog fetched the menu on the first turn.
+  for (let turn = 1; turn < maxCalls && !view.finished; turn++) {
+    const result = await complete(model, conversation, [clickTool(view.buttons)], christmas.seed + turn)
+    const label = choose(result.proposals, view.buttons)
+    console.log(`${turn + 1}. click(${JSON.stringify(label)}) · ${result.usage.ms} ms`)
+    await dialog.getByRole('button', label, { exact: true }).click()
+    view = await observe()
+    conversation.push(
+      { role: 'assistant', content: '', tool_calls: [{ function: { name: 'click', arguments: { label } } }] },
+      { role: 'tool', tool_name: 'click', content: view.text },
+    )
+  }
+} finally {
+  // A rejected click or interrupted model call is useful to inspect too.
+  console.log(view.text)
+  console.log(await app.screenshot('outcome'))
+  if (values.record) console.log(...await app.stopRecording())
 }
-console.log(view.text)
-console.log(await app.screenshot('outcome'))
-if (values.record) console.log(...await app.stopRecording())

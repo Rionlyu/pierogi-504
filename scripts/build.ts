@@ -10,9 +10,8 @@ const assets = [
   'pierogi.svg', 'pierogi.jpg', 'pierogi-display.woff2', 'pierogi-text.woff2', 'pierogi-mono.woff2',
 ]
 
-export async function buildSite(out: string, blog = false, sample?: string) {
-  ok(!blog || !sample, 'Sample runs are for local development only')
-  const { header, runs } = await readArchive(sample ?? 'results/christmas.jsonl', christmas, !!sample)
+export async function buildSite(out: string, blog = false) {
+  const { header, runs } = await readArchive('results/christmas.jsonl', christmas)
   const recordings = runs.map(compact)
   ok(recordings.length)
   deepStrictEqual(recordings.map(replay), runs, 'Site replay differs from the original kitchen transcript')
@@ -28,7 +27,8 @@ export async function buildSite(out: string, blog = false, sample?: string) {
       define: { ARCHIVE: JSON.stringify({ header, recordings }) },
     }),
   ])
-  let page = html.replace('%%MASCOT%%', art.replace(/<!--.*?-->/gs, ''))
+  const mascot = art.replace(/<!--.*?-->/gs, '').replace(/[ \t]+$/gm, '').trimEnd()
+  let page = html.replace('%%MASCOT%%', mascot)
   if (!blog) {
     // The blog itself resolves these to /assets/<name>.<digest>.<ext>.
     page = page.replaceAll('@@ORIGIN@@', 'https://rionlyu.com')
@@ -41,10 +41,9 @@ export async function buildSite(out: string, blog = false, sample?: string) {
     writeFile(join(out, 'index.html'), page),
     writeFile(join(out, 'pierogi.js'), js.outputFiles[0]!.contents),
     writeFile(join(out, 'pierogi.css'), css.code),
-    ...assets.filter(name => !sample || name !== 'pierogi.jpg')
-      .map(name => copyFile(join('public', name), join(out, name))),
+    ...assets.map(name => copyFile(join('public', name), join(out, name))),
   ])
-  console.log(`Built ${out} with ${runs.length} verified ${sample ? 'development ' : ''}replays.`)
+  console.log(`Built ${out} with ${runs.length} verified replays.`)
 }
 
-if (import.meta.main) await buildSite('dist', false, process.argv[2])
+if (import.meta.main) await buildSite('dist')

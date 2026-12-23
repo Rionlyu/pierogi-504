@@ -3,14 +3,14 @@ import { copyFile, mkdir } from 'node:fs/promises'
 import { launch } from '@e2e-dev/core'
 import { web } from '@e2e-dev/web/engine'
 import { serve } from '../scripts/serve.ts'
+import { blindRetry } from '../src/analysis.ts'
 import { readArchive } from '../src/archive.ts'
 import { christmas, summary } from '../src/series.ts'
 import { modelName, verdict } from '../site/ui.ts'
 
 const engine = process.env.BROWSER ?? 'chromium'
 if (engine !== 'chromium' && engine !== 'webkit' && engine !== 'firefox') throw new Error('Unknown browser')
-const preview = process.argv.includes('--preview')
-const { runs } = await readArchive(preview ? '.work/preview.jsonl' : 'results/christmas.jsonl', christmas, preview)
+const { header, runs } = await readArchive('results/christmas.jsonl', christmas)
 const origin = process.env.PIEROGI_ORIGIN
 if (origin && !/^(?:https:\/\/rionlyu\.com|http:\/\/127\.0\.0\.1:\d+)$/.test(origin)) throw new Error('Unexpected origin')
 await using local = origin ? undefined : await serve()
@@ -86,25 +86,35 @@ for (const [width, height] of [[1440, 960], [390, 844]] as const) {
   assert.ok((await text('#receipt')).includes(modelName(run.model)))
   assert.ok((await text('#receipt')).toUpperCase().includes(verdict(run).toUpperCase()))
 
-  await click('With hint')
-  assert.equal(await browser.locator('#hint-board').getAttribute('aria-pressed'), 'true')
-  await click('Original 504')
-  assert.equal(await browser.locator('#rankings tr').count(), new Set(runs.map(r => r.model)).size)
-  for (const [mode, index] of [['plain', 0], ['hint', 1]] as const) {
-    const stats = summary(runs.filter(r => r.scenario !== 'smooth' && r.mode === mode))
-    const values = await browser.evaluate(i => Array.from(document.querySelectorAll('#outcome dd'),
-      dd => Number(i === 0 ? dd.childNodes[1]?.textContent : dd.querySelector('b')?.textContent)), index)
-    assert.deepEqual(values.slice(0, 2), [stats.passed, stats.doubled])
+  const metrics = await browser.evaluate(() => Array.from(document.querySelectorAll('#outcome dd'),
+    dd => dd.textContent?.match(/\d+/g)?.map(Number) ?? []))
+  for (const [mode, index] of [['hint', 1], ['plain', 0]] as const) {
+    await click(mode === 'hint' ? 'With hint' : 'Original 504')
+    assert.equal(await browser.locator(`#${mode}-board`).getAttribute('aria-pressed'), 'true')
+    assert.equal(await browser.locator('#rankings tr').count(), new Set(runs.map(r => r.model)).size)
+    const sample = runs.filter(r => r.scenario !== 'smooth' && r.mode === mode)
+    const stats = summary(sample)
+    assert.deepEqual(metrics.map(m => m[index]), [stats.passed, stats.doubled, sample.filter(blindRetry).length])
+    await browser.locator('#all-label').click()
+    await healthy()
+    const cells = await browser.evaluate(() => Array.from(document.querySelectorAll<HTMLButtonElement>('#matrix button'),
+      b => ({ index: Number(b.dataset.run), label: b.getAttribute('aria-label') })))
+    assert.equal(cells.length, runs.length / 2)
+    assert.equal(new Set(cells.map(c => c.index)).size, cells.length)
+    for (const cell of cells) {
+      const recorded = runs[cell.index]!
+      assert.equal(recorded.mode, mode)
+      assert.ok(cell.label?.startsWith(modelName(recorded.model)))
+      assert.ok(cell.label?.endsWith(verdict(recorded)))
+    }
+    if (mode === 'hint') await browser.locator('#all-label').click()
   }
-  if (!preview) {
+  if (await browser.locator('#example a').count()) {
     await browser.locator('#example a').first().click()
     await browser.locator('#result-line').getByText(/lucky retry/).waitFor()
     await browser.locator('#example a').last().click()
     await browser.locator('#result-line').getByText(/64 zł total/).waitFor()
   }
-  await browser.locator('#all-label').click()
-  await healthy()
-  assert.equal(await browser.locator('#matrix button').count(), runs.length / 2)
   await browser.locator('#matrix button').first().click()
   await click('Pause order')
   await browser.locator('#all-label').click()
@@ -135,8 +145,13 @@ for (const [width, height] of [[1440, 960], [390, 844]] as const) {
   await healthy()
   await browser.locator('details:last-child summary').click()
   const file = await browser.waitForDownload(() => click('Download runs'))
-  const exported = await readArchive(file.absolutePath, christmas, preview)
+  const exported = await readArchive(file.absolutePath, christmas)
+  assert.deepEqual(exported.header, header)
   assert.deepEqual(exported.runs, runs)
+  await open('/pierogi#play')
+  await screen.getByRole('dialog').waitFor()
+  await screen.getByRole('button', 'Check orders').press('Escape')
+  assert.equal(await browser.locator('dialog[open]').count(), 0)
   await healthy()
   console.log(`${engine} ${width}×${height}: replay, paired hint, sharing, human win/loss, ${runs.length} downloaded traces verified`)
 }

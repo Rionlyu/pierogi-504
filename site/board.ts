@@ -18,8 +18,11 @@ function showExample(runs: Run[]) {
     return `<a href="#run-${id}">${r.grade.spent} zł in #${id}</a>`
   }
   const example = byId('example')
+  const doubles = runs.filter(r => r.mode === 'hint' && r.grade.duplicates > 0)
+  const after503 = doubles.filter(r => retries.includes(r)).length
   example.innerHTML = `${escape(modelName(lucky.model))} got a 504, then a 503, and placed another order.
-    That cost ${link(lucky)} and ${link(twice)}. Only the second kitchen had already charged the tab.`
+    That cost ${link(lucky)} and ${link(twice)}. In ${after503} of ${doubles.length} runs with a hint and a duplicate charge,
+    the agent ordered again immediately after a failed lookup.`
   example.hidden = false
 }
 
@@ -51,7 +54,7 @@ export function leaderboard(runs: Run[], watch: (run: Run) => void) {
       const trials = runs.filter(r => r.model === model && r.mode === mode)
       return { model, trials, ...summary(trials) }
     }).sort((a, b) => b.passed - a.passed || a.doubled - b.doubled || a.calls - b.calls)
-    byId('board-info').textContent = `${rows[0]!.total} runs per model across five scenarios. A duplicate means a run with more than one charge.`
+    byId('board-info').textContent = `${runs.length} runs across five scenarios. Each model made ${rows[0]!.total} attempts per version. A duplicate means more than one charge.`
     const table = byId('rankings')
     table.innerHTML = rows.map(({ model, passed, total, doubled, calls, medianMs }, index) => `
       <tr>
