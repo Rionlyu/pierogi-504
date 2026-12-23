@@ -21,7 +21,9 @@ Pierogi 504 is a small, open-source benchmark for **how tool-calling agents hand
 | Original 504 | 41/96 | 22/96 | 8/96 |
 | 504 with a recovery hint | 70/96 | 36/96 | 18/96 |
 
-Every hinted double charge followed the same sequence: the kitchen accepted the order, the confirmation timed out, the first lookup returned 503, and the agent ordered again. [Watch it happen in #010](https://rionlyu.com/pierogi#run-010).
+Every hinted double charge followed the same sequence: the kitchen accepted the order, the confirmation timed out, the first lookup returned 503, and the agent ordered again.
+
+**Eleven pairs went from one charge to two, even though both attempts failed.** Compare [#009](https://rionlyu.com/pierogi#run-009) with [#010](https://rionlyu.com/pierogi#run-010). A pass rate alone hides the extra 32 zł. [See the paired bills](results/README.md#what-the-pass-rate-misses).
 
 ## Try it in a minute
 

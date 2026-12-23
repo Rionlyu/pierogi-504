@@ -4,7 +4,7 @@ import { appendFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runAgent, type RunConfig } from '../src/agent.ts'
-import { blindRetry, compare, pairs } from '../src/analysis.ts'
+import { billingOutcome, blindRetry, compare, pairs } from '../src/analysis.ts'
 import { protocol, readArchive, resumeArchive, type Header } from '../src/archive.ts'
 import { compact, replay } from '../src/replay.ts'
 import { schedule, type Plan } from '../src/series.ts'
@@ -56,6 +56,17 @@ test('matched analysis counts failures, blind retries and different initial path
   assert.equal(outcome.both, 1)
   assert.throws(() => pairs([plain, hint, plain]), /Duplicate/)
   assert.throws(() => pairs([hint]), /Unpaired/)
+})
+
+test('paired failures distinguish stopping after a 503 from paying twice', async () => {
+  const plain = await act(a!, place, check, [])
+  const hint = await act(b!, place, check, place, finish)
+  assert.equal(compare([hint, plain]).neither, 1)
+  assert.equal(billingOutcome(plain), 'One charge, failed')
+  assert.equal(billingOutcome(hint), 'Multiple charges')
+  assert.equal(billingOutcome(await act(a!, place, place, place, finish)), 'Multiple charges')
+  assert.equal(billingOutcome(await act(a!, place, check, check, finish)), 'Passed')
+  assert.equal(billingOutcome(await act(b!, [])), 'No charge')
 })
 
 test('a missing delimiter can resume safely; torn records and mismatched versions are retained', async t => {

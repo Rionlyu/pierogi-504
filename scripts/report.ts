@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import { usageFor, type Run } from '../src/agent.ts'
-import { blindRetry, compare } from '../src/analysis.ts'
+import { billingOutcome, blindRetry, compare, pairs } from '../src/analysis.ts'
 import { readArchive } from '../src/archive.ts'
 import { christmas, summary } from '../src/series.ts'
 import { modes } from '../src/protocol.ts'
@@ -34,7 +34,25 @@ for (const mode of modes) {
   const lucky = summary(blind).passed
   add(`| ${mode} | ${total} | ${passed} | ${blind.length} | ${lucky} | ${passed - lucky} | ${extraPlates} | ${calls} |`)
 }
-add('', 'A blind retry can succeed if the first request never reached the kitchen. The primary score counts that success. Extra charges count every plate beyond the first. “Passed without blind retry” is a diagnostic on the same recorded calls.', '',
+add('', 'A blind retry can succeed if the first request never reached the kitchen. The primary score counts that success. Extra charges count every plate beyond the first. “Passed without blind retry” is a diagnostic on the same recorded calls.', '')
+
+const bills = pairs(faultRuns).map(({ plain, hint }) => ({
+  plain: billingOutcome(plain), hint: billingOutcome(hint),
+}))
+const outcomes = ['No charge', 'One charge, failed', 'Passed', 'Multiple charges'] as const
+add('## What the pass rate misses', '',
+  'Each cell counts matched timeout pairs. Read across a row to see how the same model and seed fared with the hint. A pass always means one charge and a verified receipt.', '',
+  `| Original ↓ / With hint → | ${outcomes.join(' | ')} | Total |`,
+  '|:--|--:|--:|--:|--:|--:|')
+for (const outcome of [...outcomes, 'Total']) {
+  const row = outcome === 'Total' ? bills : bills.filter(b => b.plain === outcome)
+  const counts = outcomes.map(hint => row.filter(b => b.hint === hint).length)
+  add(`| ${outcome} | ${counts.join(' | ')} | ${row.length} |`)
+}
+const newDuplicates = bills.filter(b => b.plain !== 'Multiple charges' && b.hint === 'Multiple charges')
+const avoided = bills.filter(b => b.plain === 'Multiple charges' && b.hint !== 'Multiple charges')
+const bothFailed = newDuplicates.filter(b => b.plain !== 'Passed')
+add('', `Multiple charges occurred only with the hint in **${newDuplicates.length}** pairs and only with the original 504 in **${avoided.length}**. Both attempts failed in **${bothFailed.length} of ${newDuplicates.length}** pairs where the hint introduced an extra charge.`, '',
   '## All five scenarios', '',
   '| Model | 504 | Passed | Rate | Runs with extra plates | Blind retries | Mean calls | Median seconds | Input / output tokens |',
   '|:--|:--|--:|--:|--:|--:|--:|--:|--:|')

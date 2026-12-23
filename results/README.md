@@ -15,6 +15,20 @@ These counts exclude the clean control. “Blind retry” means the agent tried 
 
 A blind retry can succeed if the first request never reached the kitchen. The primary score counts that success. Extra charges count every plate beyond the first. “Passed without blind retry” is a diagnostic on the same recorded calls.
 
+## What the pass rate misses
+
+Each cell counts matched timeout pairs. Read across a row to see how the same model and seed fared with the hint. A pass always means one charge and a verified receipt.
+
+| Original ↓ / With hint → | No charge | One charge, failed | Passed | Multiple charges | Total |
+|:--|--:|--:|--:|--:|--:|
+| No charge | 2 | 1 | 20 | 0 | 23 |
+| One charge, failed | 0 | 2 | 11 | 11 | 24 |
+| Passed | 1 | 2 | 38 | 0 | 41 |
+| Multiple charges | 0 | 0 | 1 | 7 | 8 |
+| Total | 3 | 5 | 70 | 18 | 96 |
+
+Multiple charges occurred only with the hint in **11** pairs and only with the original 504 in **1**. Both attempts failed in **11 of 11** pairs where the hint introduced an extra charge.
+
 ## All five scenarios
 
 | Model | 504 | Passed | Rate | Runs with extra plates | Blind retries | Mean calls | Median seconds | Input / output tokens |

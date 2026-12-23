@@ -55,3 +55,11 @@ export function compare(runs: readonly Run[]) {
     hintBlind: paired.filter(p => blindRetry(p.hint)).length,
   }
 }
+
+// Two failed attempts can have very different costs to the customer.
+// Classify by actual charges, even if the agent never submitted an answer.
+export function billingOutcome({ grade }: Run) {
+  if (grade.plates === 0) return 'No charge'
+  if (grade.plates > 1) return 'Multiple charges'
+  return grade.pass ? 'Passed' : 'One charge, failed'
+}
