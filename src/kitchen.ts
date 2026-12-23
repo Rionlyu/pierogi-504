@@ -11,9 +11,9 @@ export const menu = Object.freeze([
 
 export type Order = { id: string; sku: string; price: number }
 export type Call =
-  | { name: 'get_menu'; args: {} }
+  | { name: 'get_menu'; args: Record<string, never> }
   | { name: 'place_order'; args: { sku: string } }
-  | { name: 'get_orders'; args: {} }
+  | { name: 'get_orders'; args: Record<string, never> }
   | { name: 'finish'; args: { receipt: string } }
 export type Reply = {
   status: 200 | 201 | 400 | 409 | 503 | 504

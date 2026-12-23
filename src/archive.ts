@@ -49,11 +49,21 @@ export function verifyRun(run: Run, expected: RunConfig) {
 
 export async function readArchive(file: string, plan?: Plan, partial = false) {
   const text = await readFile(file, 'utf8')
-  const lines = text.trimEnd().split('\n')
+  // An empty final line terminates a record. Reject extra blank lines instead
+  // of turning them into a broken mid-file record when resuming.
+  const lines = text.split('\n')
+  if (lines.at(-1) === '') lines.pop()
   const header = JSON.parse(lines.shift()!) as Header
   deepStrictEqual(header.protocol, protocol, 'Protocol differs from this build')
   if (plan) deepStrictEqual(header.plan, plan, 'Study plan mismatch')
   const study = header.plan
+  const { started, ollama } = header
+  ok(typeof started === 'string' && Number.isFinite(Date.parse(started)), 'Invalid start date')
+  const printable = (s: string) => typeof s === 'string' && /^[!-~]{1,512}$/.test(s)
+  ok(printable(ollama.version), 'Invalid Ollama version')
+  for (const { name, digest } of ollama.models) {
+    ok(printable(name) && printable(digest), 'Invalid model inventory')
+  }
   ok(Number.isInteger(study.trials) && study.trials >= 1 && study.trials <= 100)
   ok(Number.isSafeInteger(study.seed) && study.seed >= 0 && study.seed <= 2_000_000_000)
   ok(study.models.length > 0 && study.models.length <= 100)
@@ -62,6 +72,11 @@ export async function readArchive(file: string, plan?: Plan, partial = false) {
   }
   ok(study.scenarios.every(s => scenarios.includes(s)) && study.modes.every(m => modes.includes(m)))
   deepStrictEqual(header.ollama.models.map(model => model.name), header.plan.models)
+  const { models, scenarios: cases, modes: variants, trials, seed } = study
+  deepStrictEqual(header, {
+    protocol, started, plan: { models, scenarios: cases, modes: variants, trials, seed },
+    ollama: { version: ollama.version, models: ollama.models.map(({ name, digest }) => ({ name, digest })) },
+  }, 'Unexpected archive header fields')
   const jobs = schedule(header.plan)
   ok(lines.length <= jobs.length && (partial || lines.length === jobs.length),
     `Expected ${jobs.length} trials, found ${lines.length}`)

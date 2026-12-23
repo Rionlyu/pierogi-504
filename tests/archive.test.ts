@@ -76,4 +76,8 @@ test('a missing delimiter can resume safely; torn records and mismatched version
   await writeFile(file, damaged)
   await assert.rejects(resumeArchive(file, plan, header.ollama), /line 3/)
   assert.equal(await readFile(file, 'utf8'), damaged)
+  await writeFile(file, partial + '\n\n')
+  await assert.rejects(resumeArchive(file, plan, header.ollama), /line 3/)
+  await writeFile(file, JSON.stringify({ ...header, privateNote: 'do not embed' }) + '\n')
+  await assert.rejects(resumeArchive(file, plan, header.ollama), /header fields/)
 })
