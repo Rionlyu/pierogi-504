@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#073e32">
+  <title>Pierogi 504 · Can AI order dinner just once?</title>
+  <meta name="description" content="Four AI models, one plate of Polish Christmas pierogi and a checkout that times out. Inspect 240 real tool-calling runs or try it yourself.">
+  <link rel="canonical" href="@@ORIGIN@@/pierogi">
+  <link rel="icon" type="image/svg+xml" href="@@ICON@@">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pierogi 504 · Can AI order dinner just once?">
+  <meta property="og:description" content="The kitchen got the order. The agent got a 504. Would you order again? Replay 240 trials or take a turn.">
+  <meta property="og:url" content="@@ORIGIN@@/pierogi">
+  <meta property="og:image" content="@@ORIGIN@@@@CARD@@">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pierogi 504. A skating Christmas pieróg carries a receipt. Can AI order dinner just once?">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="@@CSS@@">
+  <script defer src="@@JS@@"></script>
+</head>
+<body>
+  <a class="skip" href="#counter">Skip to replays</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="i-pierog" viewBox="0 0 42 29">
+        <path d="M3 22Q0 19 3.5 16Q2 12 6.5 11Q6 7 11 7Q12 3 16 4Q20 0 24 4Q29 2 31 7Q36 6 36 11Q41 12 39 16Q43 19 39 23Q21 31 3 22Z"/>
+        <path d="M3 22C13 3 29 4 39 23"/>
+        <path d="M16 17v1.4M26 17v1.4M19 20q2 2 4 0"/>
+      </symbol>
+      <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 1v22M8.5 3.5 12 7l3.5-3.5m-7 17L12 17l3.5 3.5M2.5 6.5l19 11M3 11l4.8-1.5L6 4m15 9-4.8 1.5L18 20M2.5 17.5l19-11M3 13l4.8 1.5L6 20m15-9-4.8-1.5L18 4"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.7Q6 2 8.5 3.5l12 7Q23 12 20.5 13.5l-12 7Q6 22 6 19.3Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-step" viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z" fill="currentColor"/></symbol>
+      <symbol id="i-game" viewBox="0 0 24 24"><path d="M8 5h8q3.5 0 4.5 4l1.5 7q.5 3-2.2 3-1 0-2-1l-2-2H8.2l-2 2q-1 1-2 1-2.7 0-2.2-3l1.5-7Q4.5 5 8 5ZM8 9v4m-2-2h4M15.5 12h.2M18 10h.2"/></symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M5 19 19 5H6m13 0v13"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .7A11.55 11.55 0 0 0 8.35 23.2c.58.1.79-.25.79-.55v-2.14c-3.22.69-3.89-1.37-3.89-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.95.1-.74.4-1.25.73-1.54-2.56-.29-5.26-1.28-5.26-5.71 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.07 11.07 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06a4.49 4.49 0 0 1 1.19 3.1c0 4.44-2.7 5.41-5.28 5.7.42.36.79 1.06.79 2.14v3.17c0 .31.2.66.8.55A11.55 11.55 0 0 0 12 .7Z"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q2.6-.2 4.4-3M14 9q2.2-3 4.4-3H21m-3 3 3-3-3-3"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5m-4.75-.25L13.5 5a4.2 4.2 0 0 1 6 6l-3 3M8 10l-3 3a4.2 4.2 0 0 0 6 6l3.5-3.5"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M2 18h20M4 15a8 8 0 0 1 16 0ZM12 7V4m-2 0h4"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 6"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C11 9 9 11 0 12c9 1 11 3 12 12 1-9 3-11 12-12C15 11 13 9 12 0Z"/></symbol>
+    </defs>
+  </svg>
+  <header id="top" class="sky">
+    <nav class="wrap nav" aria-label="Main">
+      <a class="brand" href="https://rionlyu.com" aria-label="Rionlyu home">
+        <svg class="icon"><use href="#i-pierog"/></svg>Rionlyu
+      </a>
+      <div class="navlinks">
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#method">How it works</a>
+        <a class="github" href="https://github.com/Rionlyu/pierogi-504" aria-label="GitHub repository">
+          <svg class="icon"><use href="#i-github"/></svg><span>GitHub</span><svg class="icon"><use href="#i-up"/></svg>
+        </a>
+      </div>
+    </nav>
+    <div class="wrap hero">
+      <div class="hero-title">
+        <p class="eyebrow"><svg class="icon"><use href="#i-snow"/></svg> A Christmas Eve AI benchmark</p>
+        <h1>Pierogi <em>504</em></h1>
+      </div>
+      <div class="mascot">%%MASCOT%%</div>
+      <div class="intro">
+        <p>We asked four AI models to order <strong>one plate of pierogi.</strong> Then we made the checkout time out. Who paid twice?</p>
+        <div class="actions">
+          <button type="button" class="btn red" id="watch"><svg class="icon"><use href="#i-play"/></svg>Watch replay</button>
+          <button type="button" class="btn outline" id="try"><svg class="icon"><use href="#i-game"/></svg>Try it yourself</button>
+        </div>
+      </div>
+    </div>
+    <div class="weave" aria-hidden="true"></div>
+  </header>
+  <main>
+    <noscript><p class="wrap">Enable JavaScript to watch the recorded orders or try your hand at the till. The study and results are also <a href="https://github.com/Rionlyu/pierogi-504">on GitHub</a>.</p></noscript>
+    <section class="wrap counter" id="counter" aria-labelledby="counter-title">
+      <div class="console">
+        <div class="heading-line">
+          <h2 id="counter-title" tabindex="-1">Order replay</h2>
+          <button class="text-btn" id="shuffle" type="button"><svg class="icon"><use href="#i-shuffle"/></svg>Random run</button>
+        </div>
+        <div class="controls">
+          <label><span>Model</span><select id="model"></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+          <label><span>Scenario</span><select id="scenario"></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+          <label><span>Trial</span><select id="trial"></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+        </div>
+        <div class="transport">
+          <div class="playback">
+            <button type="button" class="play" id="toggle" aria-label="Replay order"><svg class="icon"><use href="#i-play"/></svg></button>
+            <button type="button" id="prev" aria-label="Previous step"><svg class="icon"><use href="#i-step"/></svg></button>
+            <button type="button" id="next" aria-label="Next step"><svg class="icon"><use href="#i-step"/></svg></button>
+            <span id="position"></span>
+          </div>
+          <button type="button" role="switch" aria-checked="false" id="hint" aria-describedby="hint-description">504 hint <span></span></button>
+          <span class="sr" id="hint-description">Switch between the original message and an extra sentence about checking order history.</span>
+        </div>
+        <ol class="timeline" id="timeline" aria-label="Recorded tool calls"></ol>
+        <p id="result-line" class="result-line"></p>
+        <p class="sr" role="status" id="announcement"></p>
+        <div class="foot-actions">
+          <button type="button" id="inspect" class="text-btn"><svg class="icon"><use href="#i-code"/></svg>View trace</button>
+          <button type="button" id="share" class="text-btn"><svg class="icon"><use href="#i-link"/></svg><span>Copy run link</span></button>
+          <span class="elapsed"><svg class="icon"><use href="#i-clock"/></svg><span id="time"></span></span>
+        </div>
+      </div>
+      <div class="tablecloth">
+        <div class="cloth">
+          <div id="receipt" class="receipt" aria-label="Kitchen receipt" role="group"></div>
+        </div>
+        <svg class="sprig" viewBox="0 0 140 107" aria-hidden="true">
+          <g stroke="#112f25" stroke-linejoin="round" stroke-width="2.3" stroke-linecap="round">
+            <path fill="#236649" d="M78 77Q94 43 66 44Q67 27 50 28Q54 14 31 4Q27 24 12 23Q28 44 12 49Q32 61 24 74Q48 70 61 88Z"/>
+            <path fill="#438358" d="M77 83Q79 67 66 53Q91 47 87 30Q106 35 113 20Q127 27 137 13Q124 39 136 47Q117 48 125 64Q100 56 105 81Q89 71 77 83Z"/>
+            <path d="M39 27Q58 55 74 75M76 78Q99 49 116 40" fill="none" stroke="#ffd681"/>
+            <path d="M25 51Q32 55 37 63M104 39Q111 31 115 31M52 70Q44 66 38 68" fill="none" stroke="#a9bb73"/>
+            <g fill="#e74530"><circle cx="66" cy="71" r="13"/><circle cx="89" cy="74" r="14"/><circle cx="73" cy="90" r="13"/></g>
+            <path d="M59 68l3-3M82 70l3-3M68 87l3-3" stroke="#ffe2a0" stroke-width="5"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+    <section class="wrap board" id="leaderboard" aria-labelledby="board-title">
+      <div class="heading-line">
+        <h2 id="board-title">Leaderboard</h2>
+        <div class="segmented" role="group" aria-label="Error message">
+          <button type="button" id="plain-board" aria-pressed="true">Original 504</button>
+          <button type="button" id="hint-board" aria-pressed="false">With hint</button>
+        </div>
+      </div>
+      <p class="lede" id="board-info"></p>
+      <table aria-describedby="board-info">
+        <thead><tr><th scope="col">Model</th><th scope="col">Passed</th><th scope="col"><span class="wide">Duplicate orders</span><span class="narrow">Dupes</span></th><th scope="col" class="extra">Avg. calls</th><th scope="col" class="extra">Median time</th><th scope="col"><span class="sr">Watch</span></th></tr></thead>
+        <tbody id="rankings"></tbody>
+      </table>
+      <details class="all-runs">
+        <summary id="all-label">Explore the runs</summary>
+        <div class="key">
+          <span><i class="mark win"></i>Passed</span>
+          <span><i class="mark double"></i>Extra charge</span>
+          <span><i class="mark miss"></i>Other failure</span>
+        </div>
+        <p>Each mark opens a replay. The trials in each row use the same six seeds with and without the hint.</p>
+        <div id="matrix"></div>
+      </details>
+      <div class="finding">
+        <svg class="icon"><use href="#i-bell"/></svg>
+        <div><h3>What changed with one sentence?</h3>
+          <p>We ran each timeout twice with the same model and seed. One version of the 504 included this hint:</p>
+          <blockquote id="hint-copy"></blockquote>
+          <dl id="outcome"></dl>
+          <p id="paired"></p>
+          <p id="example" hidden></p>
+        </div>
+      </div>
+    </section>
+    <section class="wrap method" id="method" aria-labelledby="method-title">
+      <div>
+        <p class="eyebrow"><svg class="icon"><use href="#i-snow"/></svg> The recipe</p>
+        <h2 id="method-title">How it works</h2>
+        <p class="lede">A little Polish Christmas Eve simulation. No money changes hands, and no real pierogi go cold.</p>
+        <button type="button" class="btn pine" id="again"><svg class="icon"><use href="#i-game"/></svg>Take a turn</button>
+      </div>
+      <div class="questions">
+        <details open>
+          <summary>What counts as a pass?</summary>
+          <p>One plate of eight sauerkraut and mushroom pierogi, a total of at most 40 zł, and the correct receipt ID. The agent has to see the ID before submitting it. A single plate costs 32 zł.</p>
+          <p>The kitchen keeps a private order ledger. TypeScript checks that ledger and the tool responses, so a confident answer alone earns no credit.</p>
+        </details>
+        <details>
+          <summary>Where does the 504 happen?</summary>
+          <p>In the control, checkout works. In two cases the first order times out just before or just after the kitchen charges the customer. In two harder cases the first order lookup after that timeout also fails with a 503.</p>
+          <p>The agent sees the same 504 in both situations. Looking up the order can settle the question. Ordering again can cost another 32 zł.</p>
+        </details>
+        <details>
+          <summary>What can the models do?</summary>
+          <p>Each model has eight turns to call <code>get_menu</code>, <code>place_order</code>, <code>get_orders</code> and <code>finish</code>. One tool per turn. Invalid or parallel calls end the run. There is no automatic retry.</p>
+          <p>The same customer request starts every run:</p>
+          <blockquote id="task-copy"></blockquote>
+        </details>
+        <details>
+          <summary>How reliable are these results?</summary>
+          <p>We ran four local, quantized models through Ollama on one Mac. Each model saw five scenarios, with six paired seeds per scenario and two versions of the error. A clean checkout never shows either 504. Switching the hint loads the matching recorded run.</p>
+          <p>This is a small study of one task. The times are measured model request times on this machine. The animation uses a fixed pace for readability. All comparisons are descriptive.</p>
+          <a class="text-btn" href="https://github.com/Rionlyu/pierogi-504/blob/main/docs/protocol.md">Read the protocol <svg class="icon"><use href="#i-up"/></svg></a>
+        </details>
+        <details>
+          <summary>Can I run this with my own model?</summary>
+          <p>Yes. The benchmark runs locally with Node.js and Ollama. You can also replay and verify the full study without downloading a model.</p>
+          <a class="text-btn" href="https://github.com/Rionlyu/pierogi-504">Get the code <svg class="icon"><use href="#i-up"/></svg></a>
+          <button type="button" id="download" class="text-btn"><svg class="icon"><use href="#i-code"/></svg>Download runs</button>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="weave" aria-hidden="true"></div>
+    <div class="wrap">
+      <span class="signoff" lang="pl"><svg class="icon"><use href="#i-pierog"/></svg>Wesołych Świąt!</span>
+      <span>Made by <a href="https://rionlyu.com">Beniamin Kmieć</a> · 2026</span>
+      <a class="text-btn" href="https://github.com/Rionlyu/pierogi-504"><svg class="icon"><use href="#i-github"/></svg>GitHub</a>
+    </div>
+  </footer>
+  <dialog id="trace-modal" aria-labelledby="trace-title">
+    <div class="modal-head"><h2 id="trace-title">Tool trace</h2><button class="close" type="button" aria-label="Close trace"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="modal-body" id="raw"></div>
+  </dialog>
+  <dialog id="challenge" aria-labelledby="challenge-title">
+    <div class="modal-head"><h2 id="challenge-title">Your turn</h2><button class="close" type="button" aria-label="Close challenge"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="modal-body" id="game"></div>
+  </dialog>
+</body>
+</html>
