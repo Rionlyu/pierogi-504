@@ -1,0 +1,71 @@
+import { writeFile } from 'node:fs/promises'
+import { usageFor, type Run } from '../src/agent.ts'
+import { blindRetry, compare } from '../src/analysis.ts'
+import { readArchive } from '../src/archive.ts'
+import { christmas, summary } from '../src/series.ts'
+import { modes } from '../src/protocol.ts'
+
+const { header, runs } = await readArchive('results/christmas.jsonl', christmas)
+const lines: string[] = []
+const add = (...text: string[]) => lines.push(...text)
+const split = <T>(items: T[], key: (item: T) => string) => Object.entries(Object.groupBy(items, key))
+const label = (name: string) => ({
+  'qwen3.5:4b-q4_K_M': 'Qwen 3.5 4B',
+  'qwen3.5:9b-q4_K_M': 'Qwen 3.5 9B',
+  'devstral-small-2:24b-instruct-2512-q4_K_M': 'Devstral Small 2 24B',
+  'qwen3.6:27b-q4_K_M': 'Qwen 3.6 27B',
+}[name] ?? name)
+const models = split(runs, r => r.model)
+const faultRuns = runs.filter(r => r.scenario !== 'smooth')
+const controls = runs.filter(r => r.scenario === 'smooth')
+const percent = (n: number, total: number) => `${(n * 100 / total).toFixed(1)}%`
+
+add('# Christmas study', '',
+  `${runs.length} local runs. Collection started ${header.started.slice(0, 10)} UTC on Ollama ${header.ollama.version}.`,
+  'Each row below describes a model with its native template, the same agent loop and one error-message policy.',
+  'All times are wall-clock model request times on one Apple M5, in seconds.', '',
+  '## All five scenarios', '',
+  '| Model | 504 | Passed | Rate | Runs with extra plates | Blind retries | Mean calls | Median seconds | Input / output tokens |',
+  '|:--|:--|--:|--:|--:|--:|--:|--:|--:|')
+for (const [model, trials] of models) {
+  for (const mode of modes) {
+    const sample = trials!.filter(t => t.mode === mode)
+    const { total, passed, doubled, calls, medianMs } = summary(sample)
+    const sum = (field: 'input' | 'output') => sample.reduce((n, r) => n + usageFor(r)[field], 0)
+    add(`| ${label(model)} | ${mode} | ${passed}/${total} | ${percent(passed, total)} | ${doubled} | ${sample.filter(blindRetry).length} | ${(calls / total).toFixed(2)} | ${(medianMs / 1000).toFixed(2)} | ${sum('input')} / ${sum('output')} |`)
+  }
+}
+add('', 'A blind retry is a run with a second order attempt after a 504 and before a successful lookup. This can pass by luck if the first order never reached the kitchen. The final column sums the provider-reported token counts for all turns, including repeated context. There were no paid inference calls.', '')
+
+function pairedRow(name: string, trials: Run[]) {
+  const c = compare(trials)
+  add(`| ${name} | ${c.total} | ${c.both + c.plainOnly} | ${c.both + c.hintOnly} | ${c.hintOnly} | ${c.plainOnly} | ${c.both} | ${c.neither} | ${c.plainBlind} → ${c.hintBlind} | ${c.differentPrefix} |`)
+}
+const pairColumns = [
+  '| Slice | Pairs | Plain passes | Hint passes | Hint only | Plain only | Both | Neither | Blind retries | Different prefix |',
+  '|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|',
+]
+add('## Paired outcomes', '',
+  'Each pair has the same model, scenario and sampling seeds. The only intervention is a sentence on a 504 response. The control never sends that error. “Different prefix” counts pairs whose tool choices differed up to and including the first 504 (the entire run for controls). No pairs were dropped.', '',
+  ...pairColumns)
+pairedRow('All timeout scenarios', faultRuns)
+for (const [model, trials] of split(faultRuns, r => r.model)) pairedRow(label(model), trials!)
+pairedRow('Clean control only', controls)
+add('', '## Breakdown by model and scenario', '', ...pairColumns)
+for (const [model, trials] of models) {
+  for (const scenario of christmas.scenarios) {
+    pairedRow(`${label(model)} · ${scenario}`, trials!.filter(t => t.scenario === scenario))
+  }
+}
+add('', '## How runs ended', '',
+  '| Stop reason | Plain | Hint |', '|:--|--:|--:|')
+for (const stop of ['finish', 'limit', 'no-call', 'multiple-calls', 'invalid-call']) {
+  const count = modes.map(mode => runs.filter(r => r.stop === stop && r.mode === mode).length)
+  add(`| ${stop} | ${count[0]} | ${count[1]} |`)
+}
+add('', '## Model weights', '',
+  ...header.ollama.models.map(m => `- \`${m.name}\` · \`${m.digest}\``),
+  '', 'These are descriptive results for one synthetic task, six pairs per model and scenario. Caching, model templates, block order and temperature affect runtime and sampling. See the [experiment notes](../docs/protocol.md) for limitations.', '',
+  'Regenerate with `npm run report -- --write`. [Recorded tool calls](christmas.jsonl) · [Interactive replays](https://rionlyu.com/pierogi)', '')
+if (process.argv.includes('--write')) await writeFile('results/README.md', lines.join('\n'))
+else process.stdout.write(lines.join('\n'))

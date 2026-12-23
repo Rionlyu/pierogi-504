@@ -1,0 +1,35 @@
+{
+  "name": "pierogi-504",
+  "version": "1.0.0",
+  "description": "A Polish Christmas benchmark for tool-calling agents. Order one plate. Survive a 504.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.8.0"
+  },
+  "scripts": {
+    "bench": "node src/cli.ts",
+    "baseline": "node examples/baselines.ts",
+    "play": "node src/play.ts",
+    "guest": "node scripts/guest.ts",
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "verify": "node scripts/verify.ts",
+    "report": "node scripts/report.ts",
+    "build": "node scripts/build.ts",
+    "dev": "node scripts/serve.ts",
+    "export:blog": "node scripts/export-blog.ts",
+    "test:browser": "node tests/browser.ts"
+  },
+  "devDependencies": {
+    "@e2e-dev/core": "0.26.1",
+    "@e2e-dev/web": "0.17.2",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}
